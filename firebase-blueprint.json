@@ -1,0 +1,50 @@
+{
+  "entities": {
+    "PartyPlayer": {
+      "title": "PartyPlayer",
+      "description": "Public player profile with trophies, rank title, avatar, and per-mode win counts.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "nickname": { "type": "string", "minLength": 2, "maxLength": 24 },
+        "avatarId": { "type": "string", "maxLength": 32 },
+        "avatarUrl": { "type": "string", "maxLength": 64000 },
+        "trophies": { "type": "number" },
+        "rankTitle": { "type": "string", "maxLength": 40 },
+        "winsWerewolf": { "type": "number" },
+        "winsTebak": { "type": "number" },
+        "winsLudo": { "type": "number" },
+        "gamesPlayed": { "type": "number" },
+        "isPublicListed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "nickname", "trophies", "rankTitle", "gamesPlayed", "isPublicListed", "createdAt", "updatedAt"]
+    },
+    "MatchRecord": {
+      "title": "MatchRecord",
+      "description": "Player match history entry across Werewolf, Tebak Gambar, and Ludo.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mode": { "type": "string", "enum": ["werewolf", "tebak_gambar", "ludo"] },
+        "result": { "type": "string", "enum": ["win", "lose"] },
+        "trophyDelta": { "type": "number" },
+        "summary": { "type": "string", "maxLength": 180 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerUid", "mode", "result", "trophyDelta", "summary", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/party_players/{uid}": {
+      "schema": { "$ref": "#/entities/PartyPlayer" },
+      "description": "Public competitive profile for leaderboard and lobby display."
+    },
+    "/match_history/{matchId}": {
+      "schema": { "$ref": "#/entities/MatchRecord" },
+      "description": "Per-user match history records."
+    }
+  }
+}

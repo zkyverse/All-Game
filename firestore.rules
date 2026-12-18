@@ -1,0 +1,92 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidPartyPlayer(data, uid) {
+      return data.keys().hasAll(['uid', 'nickname', 'trophies', 'rankTitle', 'gamesPlayed', 'isPublicListed', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid', 'nickname', 'avatarId', 'avatarUrl', 'trophies', 'rankTitle',
+          'winsWerewolf', 'winsTebak', 'winsLudo', 'gamesPlayed', 'isPublicListed',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid) && data.uid == uid
+        && data.nickname is string && data.nickname.size() >= 2 && data.nickname.size() <= 24
+        && (!('avatarId' in data) || (data.avatarId is string && data.avatarId.size() <= 32))
+        && (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 64000))
+        && data.trophies is number && data.trophies >= 0 && data.trophies <= 1000000
+        && data.rankTitle is string && data.rankTitle.size() >= 1 && data.rankTitle.size() <= 40
+        && (!('winsWerewolf' in data) || (data.winsWerewolf is number && data.winsWerewolf >= 0))
+        && (!('winsTebak' in data) || (data.winsTebak is number && data.winsTebak >= 0))
+        && (!('winsLudo' in data) || (data.winsLudo is number && data.winsLudo >= 0))
+        && data.gamesPlayed is number && data.gamesPlayed >= 0
+        && data.isPublicListed is bool;
+    }
+
+    function isValidMatchRecord(data, matchId) {
+      return data.keys().hasAll(['id', 'ownerUid', 'mode', 'result', 'trophyDelta', 'summary', 'createdAt'])
+        && data.keys().hasOnly(['id', 'ownerUid', 'mode', 'result', 'trophyDelta', 'summary', 'createdAt'])
+        && isValidId(data.id) && data.id == matchId
+        && isValidId(data.ownerUid)
+        && data.mode in ['werewolf', 'tebak_gambar', 'ludo']
+        && data.result in ['win', 'lose']
+        && data.trophyDelta is number && data.trophyDelta >= -100 && data.trophyDelta <= 100
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 180;
+    }
+
+    match /test/{docId} {
+      allow get: if isValidId(docId) && docId == 'connection';
+    }
+
+    match /party_players/{uid} {
+      allow get: if isSignedIn() && isValidId(uid);
+      allow list: if isSignedIn() && existing().isPublicListed == true;
+      allow create: if isOwner(uid) && isValidId(uid)
+        && isValidPartyPlayer(incoming(), uid)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(uid) && isValidId(uid)
+        && isValidPartyPlayer(incoming(), uid)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'nickname', 'avatarId', 'avatarUrl', 'trophies', 'rankTitle',
+          'winsWerewolf', 'winsTebak', 'winsLudo', 'gamesPlayed', 'isPublicListed', 'updatedAt'
+        ]);
+    }
+
+    match /match_history/{matchId} {
+      allow get: if isSignedIn() && isValidId(matchId) && existing().ownerUid == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerUid == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(matchId)
+        && isValidMatchRecord(incoming(), matchId)
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time;
+    }
+  }
+}

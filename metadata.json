@@ -1,0 +1,8 @@
+{
+  "name": "Lembah Harmoni: Pixel Farm & Dungeon Online",
+  "description": "Game pixel 2D multiplayer bertema Harvest Moon dengan berkebun, NPC interaktif, pernikahan, dekorasi rumah, guild, pasar bebas, trade aman, cuaca dinamis, dan petualangan dungeon boss.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
